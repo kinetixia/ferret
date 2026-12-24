@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>arcade</title><style>body{margin:0;background:#111}canvas{display:block}</style><canvas id="c" width="640" height="360"></canvas>
+<script>
+// A small 2D canvas test scene with mistakes planted on purpose.
+const c = document.getElementById('c'), g = c.getContext('2d')
+const big = document.createElement('canvas'); big.width = big.height = 1024; const b = big.getContext('2d'); for (let i = 0; i < 64; i++) { b.fillStyle = `hsl(${i * 5},70%,50%)`; b.fillRect((i % 8) * 128, (i >> 3) * 128, 128, 128) }
+const stars = Array.from({ length: 1500 }, () => ({ x: Math.random() * 6400 - 2880, y: Math.random() * 3600 - 1620 })), ships = Array.from({ length: 30 }, (_, i) => ({ x: 40 + i * 19, y: 60 + (i % 5) * 50 }))
+let t0 = 0, x = 0
+function drawStars() { g.fillStyle = '#fff'; for (const s of stars) g.fillRect(s.x, s.y, 2, 2) }
+function drawShips() { for (const s of ships) g.drawImage(big, s.x + Math.sin(x + s.y) * 5, s.y, 24, 24) }
+function drawGlow() { g.save(); g.shadowBlur = 24; g.shadowColor = '#0ff'; g.fillStyle = '#0ff'; for (let i = 0; i < 25; i++) { g.beginPath(); g.arc(30 + i * 24, 320, 7, 0, 7); g.fill() } g.restore() }
+function frame(t) { x += Math.min(0.1, (t - t0) / 1000); t0 = t; g.fillStyle = '#102'; g.fillRect(0, 0, 640, 360); drawStars(); drawShips(); drawGlow(); requestAnimationFrame(frame) }
+requestAnimationFrame(frame)
+</script>

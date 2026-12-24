@@ -1,0 +1,10 @@
+{
+  "name": "ferret",
+  "displayName": "ferret",
+  "version": "0.1.0",
+  "description": "Game optimisation. Plays a browser or Godot game, tries cures while it runs, and proves that a fix made it faster without changing the picture.",
+  "author": { "name": "Kinetixia", "email": "kinetixia@proton.me" },
+  "repository": "https://github.com/kinetixia/ferret",
+  "license": "MIT",
+  "keywords": ["game", "performance", "optimization", "fps", "webgl", "webgpu", "threejs", "phaser", "canvas", "godot"]
+}

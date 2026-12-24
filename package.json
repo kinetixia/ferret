@@ -1,0 +1,24 @@
+{
+  "name": "ferret",
+  "version": "0.1.0",
+  "description": "Finds what slows a game down by trying cures inside the running game, then proves that a fix helped and kept the picture.",
+  "private": true,
+  "license": "MIT",
+  "author": "Kinetixia <kinetixia@proton.me>",
+  "type": "module",
+  "bin": {
+    "ferret": "dist/ferret.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.188.0"
+  }
+}
