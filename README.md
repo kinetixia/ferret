@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/banner-still.webp">
-    <img src="docs/images/banner.webp" width="100%" alt="The word ferret in cream letters on a green meadow. Three letters are squashed flat by iron weights. A ferret runs along the word and knocks the weights off, the letters spring up, and the ferret stands on the last one and looks around">
+    <img src="docs/images/banner.webp" width="100%" alt="A roadside board made of small lamps on a wet street at dusk. A ferret of light runs across it, and behind it the word ferret loads square by square">
   </picture>
 </p>
 

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="images/banner-still.webp">
-    <img src="images/banner.webp" width="100%" alt="Napis ferret z kremowych liter na zielonej łące. Trzy litery są zgniecione żelaznymi odważnikami. Fretka biegnie po napisie i strąca odważniki, a litery odskakują do góry">
+    <img src="images/banner.webp" width="100%" alt="Drogowa tablica z lampek na mokrej ulicy o zmierzchu. Biegnie po niej świetlna fretka, a za nią kwadrat po kwadracie wczytuje się napis ferret">
   </picture>
 </p>
 
