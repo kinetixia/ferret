@@ -24,7 +24,7 @@ export async function survey({ seconds = 60 } = {}) {
   // A trial costs a little work per draw. The frames it is compared with get the same work.
   const even = {}
   const look = async (trial = null) => { shoot = true; await frame(trial); return picture }
-  const census = async () => { state.list = []; const ms = await frame(); const list = state.list; state.list = null; return { list, ms, now: { ...now } } }
+  const census = async () => { state.list = []; const ms = await frame(); const list = state.list.filter(d => d.label !== 'ferret probe'); state.list = null; return { list, ms, now: { ...now } } }
 
   hooks.redraw = null; const repeat = redraw(); three.calls.length = 0
   let c = await census()
@@ -84,8 +84,8 @@ export async function survey({ seconds = 60 } = {}) {
 
     if (g?.two && g.drew) {
       const ask = []; await frame({ ask }); for (let i = 0; i < 4; i++) await frame()
-      const unseen = new Map(); for (const [G, q, d] of ask) { if (G.getQueryParameter(q, 0x8867) && !G.getQueryParameter(q, 0x8866)) unseen.set(d.i, d); G.deleteQuery(q) }
-      if (unseen.size && ask.length === list.length) {
+      const unseen = new Map(); for (const [G, q, d] of ask.filter(Boolean)) { if (G.getQueryParameter(q, 0x8867) && !G.getQueryParameter(q, 0x8866)) unseen.set(d.i, d); G.deleteQuery(q) }
+      if (unseen.size && ask.length >= list.length) {
         const l = [...unseen.values()], names = new Map(); for (const d of l) if (!d.shadow) names.set(kin(d), (names.get(kin(d)) ?? 0) + 1)
         await run({ id: 'hidden', kind: 'cure', title: 'Skip objects that never reach the picture', objects: l.length, what: [{ draws: l.length, of: list.length, inShadowPass: l.filter(d => d.shadow).length, triangles: sum(l, d => d.tris), names: [...names].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([n, k]) => `${n}${k > 1 ? ` x${k}` : ''}`) }], during: { skip: d => unseen.has(d.i) } })
       }

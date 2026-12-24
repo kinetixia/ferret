@@ -7,11 +7,12 @@
 
 <h1 align="center">Finds what slows your game down, and proves the fix</h1>
 
-ferret is a Claude Code plugin that makes games run faster: browser games and Godot games. It plays your game, tries cures while the game is running, and keeps only what makes it faster without changing the picture.
+ferret is a Claude Code plugin that makes games run faster: browser games and Godot games. It plays your game, tries cures while the game is running, and keeps only what makes it faster without changing the picture. For three.js it also cuts big maps into sectors, so that a world can be as large as you like.
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> &nbsp;&nbsp;
   <a href="#example">Example</a> &nbsp;&nbsp;
+  <a href="#worlds-without-an-end">Big worlds</a> &nbsp;&nbsp;
   <a href="#what-it-works-with">Engines</a> &nbsp;&nbsp;
   <a href="#limits">Limits</a> &nbsp;&nbsp;
   <a href="PRIVACY.md">Privacy</a> &nbsp;&nbsp;
@@ -79,6 +80,29 @@ KEEP. It helps and the picture is the same.
 
 These times come from a computer without a graphics card. On yours they will differ, which is why ferret always measures on your own.
 
+## Worlds without an end
+
+Ask, for example, "the city is too big, load it in sectors". ferret cuts the map into squares and puts a small loader into your three.js game:
+
+- **Around the player** everything is there in full. Further away come light versions, and at the horizon tiles that double in size, so the size of the map hardly matters.
+- **No holes.** A square is swapped only when the next one is ready. The ones ahead of a fast car are loaded first.
+- **What stands behind houses is not drawn.** The graphics card itself says what it cannot see. Shadows stay.
+- **Memory stays within a limit.** Squares left behind are freed.
+- **The drawing mode chooses itself.** While the game runs, ferret lowers or raises sharpness, distances and shadows, measures, and takes back what did not help on this device.
+
+A test city of 3.5 by 4.5 km, 3780 squares, seen from the street:
+
+| | With hidden squares | Hidden squares left out |
+| --- | --- | --- |
+| Triangles, five places in the street | 846 000 to 1 008 000 | 202 000 to 383 000 |
+| Picture | | the same |
+
+The same street in a map of 77 squares takes 230 000 to 291 000 triangles, in this one with 49 times as many squares 262 000 to 314 000.
+
+A ride through it at 144 km/h: the first view is there after 1.4 s, the loader takes 0.2 ms per frame as a rule and 14 ms at worst, and there was always ground under the car.
+
+It fits [cobblecat](https://github.com/kinetixia/cobblecat) maps, gives the ground to [kimpact](https://github.com/kinetixia/kimpact) and works with [ruckus](https://github.com/kinetixia/ruckus). Worlds made by code, such as endless terrain, use the same loader.
+
 ## What it finds
 
 | | |
@@ -94,7 +118,7 @@ These times come from a computer without a graphics card. On yours they will dif
 
 | Game | What you get |
 | --- | --- |
-| three.js | everything |
+| three.js | everything, and maps in sectors |
 | Babylon, Phaser, Pixi, other WebGL games | everything except cures that need to know the engine, such as instancing |
 | Canvas 2D | drawing, glow, pictures that are too large, scripts, memory, loading |
 | WebGPU | the cost of passes and shaders, scripts, memory, loading |
@@ -112,6 +136,8 @@ You do not need them, Claude runs them for you.
 | `check` | old against new |
 | `check --first` | the very first version against now |
 | `keep` | accept the change |
+| `cut map.glb` | cut a map into sectors |
+| `install src` | put the loader into the game |
 | `frames a.csv b.csv` | compare two frame logs |
 
 ## Limits
@@ -119,7 +145,9 @@ You do not need them, Claude runs them for you.
 - ferret judges the picture on the route it plays. What the route does not show, it cannot judge.
 - Games that depend on a live server or other players are not the same twice, so their comparison is weaker. ferret says so.
 - Games that draw in a web worker are not supported yet.
+- Sectors are for three.js. With its WebGPU renderer they load, but nothing hidden is left out.
+- A square that comes out from behind a house can appear one or two frames late.
 
-Not tested yet: a computer with a real graphics card, macOS and Windows, WebGPU drawing to the screen, Babylon and Unity web builds. Tested with three.js r188, Phaser, canvas 2D and Godot 4.6, all without a graphics card.
+Not tested yet: a computer with a real graphics card, macOS and Windows, WebGPU drawing to the screen, Babylon and Unity web builds. The sectors were not tried on a phone. Tested with three.js r188, Phaser, canvas 2D and Godot 4.6, all without a graphics card.
 
 [Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Sources and licences](NOTICE.md) · [MIT](LICENSE)

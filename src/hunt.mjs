@@ -24,7 +24,7 @@ export async function hunt(browser, game, say) {
   run = await open(browser, { url, view, route, epoch, record })
   try {
     await run.ready(); const { tab } = run, half = Math.floor(run.length / 2), marks = []
-    const mark = async () => { const f = await run.facts(); marks.push({ heap: await run.heap(), graphics: f.textureBytes + f.otherBytes, things: f.textures + f.others }) }
+    const mark = async () => { const f = await run.facts(); marks.push({ heap: await run.heap(), graphics: f.textureBytes + f.otherBytes, things: f.textures + f.others, files: run.net.size }) }
     await tab.send('Profiler.enable'); await tab.send('Profiler.setSamplingInterval', { interval: 250 })
     frames = await run.play(Math.min(30, run.length)); await mark()
     await tab.send('HeapProfiler.startSampling', { samplingInterval: 32768, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); await tab.send('Profiler.start')
@@ -32,10 +32,10 @@ export async function hunt(browser, game, say) {
     const cpu = (await tab.send('Profiler.stop')).profile, heap = (await tab.send('HeapProfiler.stopSampling')).profile; await mark()
     const n = frames.length - a, text = u => { const f = record.files.get(`GET ${u}`); return f ? record.bodies.get(f.name).toString('utf8') : null }
     const scripts = await functions(cpu.nodes, cpuWeights(cpu), text), h = heapNodes(heap.head), made = await functions(h.nodes, h.weights, text)
-    result.scripts = { perFrame: mean(frames.slice(a).map(f => f[0])), garbage: scripts.garbage / n, functions: scripts.list.map(f => ({ ...f, self: f.self / n, total: f.total / n })), allocated: [...h.weights.values()].reduce((x, y) => x + y, 0) / n, makers: made.list.map(f => ({ ...f, self: f.self / n, total: f.total / n })).sort((x, y) => y.self - x.self).slice(0, 6) }
+    result.scripts = { perFrame: mean(frames.slice(a).map(f => f[0])), garbage: scripts.garbage / n, parts: scripts.parts.map(p => ({ ...p, time: p.time / n })), functions: scripts.list.map(f => ({ ...f, self: f.self / n, total: f.total / n })), allocated: [...h.weights.values()].reduce((x, y) => x + y, 0) / n, makers: made.list.map(f => ({ ...f, self: f.self / n, total: f.total / n })).sort((x, y) => y.self - x.self).slice(0, 6) }
     facts = await run.facts()
     const steps = [half - 30, run.length - half].map(f => f / 60), growing = k => { const [p, q, r] = marks.map(m => m[k]); const a = (q - p) / steps[0], b = (r - q) / steps[1]; return a > 0 && b > a / 3 && r - p > (k === 'things' ? 10 : 1e5) ? b : 0 }, much = v => v > 1e5 ? v : 0
-    result.memory = { heap: marks.at(-1).heap, heapPerSecond: much(growing('heap')), graphicsPerSecond: growing('graphics'), thingsPerSecond: growing('things') }
+    result.memory = { heap: marks.at(-1).heap, heapPerSecond: much(growing('heap')), graphicsPerSecond: growing('graphics'), thingsPerSecond: growing('things'), loading: marks.at(-1).files > marks[0].files }
     result.facts = facts; result.errors = run.errors
     const plain = /\.(m?js|json|css|svg|wasm|glb|gltf|bin|obj|fbx|txt|html?)(\?|$)/i; result.load.packed = [...record.files].map(([k, f]) => { const body = record.bodies.get(f.name), live = [...run.net.values()].find(r => k === `GET ${r.url}`); return plain.test(k) && !live?.encoding && body.length > 60000 ? { url: k.slice(4), bytes: body.length, gzip: gzipSync(body).length } : null }).filter(f => f && f.gzip < f.bytes * 0.85).sort((x, y) => (y.bytes - y.gzip) - (x.bytes - x.gzip)).slice(0, 6)
   } finally { await run.close() }
@@ -49,7 +49,7 @@ export async function hunt(browser, game, say) {
   try {
     await run.ready()
     for (const at of [...spots].sort((a, b) => a - b)) {
-      await run.play(at); await save(`spots/${at}.png`, Buffer.from(await run.picture(), 'base64')).catch(() => {})
+      await run.play(at); await run.picture().then(p => save(`spots/${at}.png`, Buffer.from(p, 'base64'))).catch(() => {})
       const s = await run.tab.run(`__ferret.survey({ seconds: ${seconds} })`); say(`     at ${(at / 60).toFixed(1)} s: ${s.nothing ? 'nothing was drawn' : `${s.trials.length} trials`}`)
       if (!s.nothing) seen.push({ at: at / 60, ...s })
     }

@@ -129,6 +129,14 @@ export function trials() {
         begin() { show ??= list.map(g => bare(g[0], joined(g))); this.x = swap(scene, list.flat(), show); this.x.begin() }, end() { this.x.end() }, done() { show?.forEach(m => m.geometry.dispose()) } })
     }
   }
+  // three.js looks for the right shader again each time a material goes from a plain mesh to an instanced or skinned one.
+  const kinds = new Map(); for (const o of meshes()) for (const m of [].concat(o.material)) { const k = o.isInstancedMesh ? 'instanced' : o.isSkinnedMesh ? 'skinned' : o.isBatchedMesh ? 'batched' : 'plain', by = kinds.get(m) ?? new Map(); by.set(k, [...by.get(k) ?? [], o]); kinds.set(m, by) }
+  const torn = [...kinds].filter(([m, by]) => by.size > 1 && !m.isShaderMaterial)
+  if (torn.length) {
+    let swaps = null
+    out.push({ id: 'own-material', kind: 'cure', title: 'Give instanced, skinned and plain objects a material of their own', what: torn.slice(0, 6).map(([m, by]) => ({ name: m.name || m.type, uses: [...by].map(([k, l]) => `${l.length} ${k}`).join(', ') })), objects: torn.length, settle: 3,
+      begin() { swaps ??= torn.flatMap(([m, by]) => [...by].slice(1).flatMap(([, l]) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return l.map(o => ({ o, old: o.material, own: Array.isArray(o.material) ? o.material.map(x => x === m ? c : x) : c })) })); for (const s of swaps) s.o.material = s.own }, end() { for (const s of swaps) s.o.material = s.old }, done() { for (const s of swaps ?? []) [].concat(s.own).forEach(m => m !== s.old && ![].concat(s.old).includes(m) && m.dispose()) } })
+  }
   const lights = []; scene.traverseVisible(o => { if (o.isLight) lights.push(o) })
   const map = renderer.shadowMap, casting = lights.filter(l => l.castShadow)
   if (map?.enabled && map.autoUpdate && casting.length) {

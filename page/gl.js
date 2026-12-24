@@ -30,7 +30,8 @@ function draw(gl, tris, copies, native, args) {
   const d = { i, tris: tris * copies, copies, pass: c.pass, target: id(c.fb), shadow: state.shadow || (c.fb !== null && c.targets.get(c.fb)?.color === false), program: id(c.program), key: who.key, label: who.label }
   if (list) { const v = gl.getParameter(0x0ba2); list.push({ ...d, w: v[2], h: v[3], textures: c.units.flat().filter(Boolean).map(id) }) }
   if (trial?.skip?.(d)) { now.skipped++; return }
-  if (trial?.ask && c.two && !gl.getQuery(ANY_SAMPLES, 0x8865)) {
+  if (trial?.ask && c.two && gl.getQuery(ANY_SAMPLES, 0x8865)) trial.ask.push(null) // the game asks for this one itself
+  else if (trial?.ask && c.two) {
     const q = gl.createQuery(); gl.beginQuery(ANY_SAMPLES, q); native.apply(gl, args); gl.endQuery(ANY_SAMPLES); trial.ask.push([gl, q, d]); return
   }
   return native.apply(gl, args)

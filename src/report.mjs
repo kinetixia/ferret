@@ -5,6 +5,7 @@ const cut = (s, n = 90) => s.length > n ? `…${s.slice(-n)}` : s
 function detail(t) {
   const w = t.what ?? []
   if (t.id === 'instancing' || t.id === 'merging') return [`${num(t.objects)} objects become ${t.into} draws`, ...w.map(g => `${g.name}: ${g.objects} objects${g.geometries > 1 ? `, ${g.geometries} identical copies of the geometry` : ''}${g.materials > 1 ? `, ${g.materials} identical copies of the material` : ''}${g.moving ? `, ${g.moving} of them move` : ''}`)]
+  if (t.id === 'own-material') return w.map(m => `${m.name}: used by ${m.uses} objects`)
   if (t.id === 'still-shadows') return w.map(g => `${g.lights} light${g.lights > 1 ? 's' : ''} with shadow maps ${g.sizes}, ${g.casters} casters, ${g.moving ? `${g.moving} moved on the route (${g.movers}). Shadows can only rest while nothing moves` : 'none moved on the route'}`)
   if (t.id === 'hidden' && w[0]?.of) return [`${w[0].draws} of ${w[0].of} draws${w[0].inShadowPass ? `, ${w[0].inShadowPass} of them in the shadow pass` : ''}, ${num(w[0].triangles)} triangles`, ...(w[0].names.length ? [`Mostly: ${w[0].names.join(', ')}`] : [])]
   if (t.id === 'lighter') return w.map(m => `${m.name}: ${num(m.triangles)} triangles, ${num(m.enough)} look the same${m.copies > 1 ? `, used ${m.copies} times` : ''}`)
@@ -36,6 +37,7 @@ export function report(r) {
   item(`The game's own scripts, with the drawing calls they make: ${ms(r.scripts.perFrame)} per frame`)
   const costs = r.trials.filter(t => t.kind === 'cost' && t.sure && t.gain > 0 && (t.share > 0.03 || t.id === 'drawing')).slice(0, 14); for (const t of costs) item(`${t.title}: ${ms(t.gain)} (${pct(t.share)}${range(t)})${detail(t).length === 1 ? `, ${detail(t)[0]}` : ''}`, detail(t).length > 1 ? detail(t) : [])
   line(); line('SCRIPTS (per frame; own time includes browser calls made directly)')
+  if (r.scripts.parts?.length > 2) item(`By part: ${r.scripts.parts.filter(p => p.time > 0.02).map(p => `${p.name} ${ms(p.time)}`).join(', ')}`)
   const own = r.scripts.functions.filter(x => x.self > 0.02).sort((a, b) => b.self - a.self).slice(0, 8), game = r.scripts.functions.filter(x => !x.library && x.total > 0.05).sort((a, b) => b.total - a.total).slice(0, 8)
   for (const x of own) item(`${x.name}  ${cut(x.at)}: own ${ms(x.self)}, with everything it calls ${ms(x.total)}${x.library ? ' (library)' : ''}`)
   const rest = game.filter(x => !own.includes(x)); if (rest.length) line(`- Also long with everything they call: ${rest.map(x => `${x.name} ${cut(x.at, 60)} ${ms(x.total)}`).join('; ')}`)
@@ -48,7 +50,7 @@ export function report(r) {
     const by = new Map(); for (const x of h) { const k = `${x.what}|${x.from}`, s = by.get(k) ?? { ...x, n: 0, sum: 0, top: 0 }; s.n++; s.sum += x.ms; s.top = Math.max(s.top, x.ms); by.set(k, s) }
     for (const s of [...by.values()].sort((a, b) => b.sum - a.sum).slice(0, 5)) item(`${s.what} during play${s.size ? ` (${s.size})` : ''}: ${s.n} times, up to ${ms(s.top)}, ${cut(s.from, 100)}`)
     if (m.heapPerSecond) item(`Script memory kept growing after cleaning: ${mb(m.heapPerSecond)} per second`)
-    if (m.graphicsPerSecond || m.thingsPerSecond) item(`Graphics memory kept growing: ${mb(m.graphicsPerSecond)} and ${m.thingsPerSecond.toFixed(1)} textures or buffers per second. Something is made again and again and never freed`)
+    if (m.graphicsPerSecond || m.thingsPerSecond) item(`Graphics memory kept growing: ${mb(m.graphicsPerSecond)} and ${m.thingsPerSecond.toFixed(1)} textures or buffers per second. ${m.loading ? 'The game was still loading files during this time, so stand still for a while on the route before you call it a leak' : 'Something is made again and again and never freed'}`)
   }
   line(); line('LOADING')
   if (r.lost.length) item(`Not found: ${r.lost.slice(0, 5).map(u => cut(u)).join(', ')}`)

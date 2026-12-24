@@ -27,6 +27,10 @@ async function mapFor(url, text) {
 const LIBRARY = /node_modules|\/(deps|vendor|libs?)\/|three(\.core|\.module|\.webgpu)?(\.min)?\.js|phaser|pixi|babylon|playcanvas|cannon|rapier|ammo|matter/i
 const short = u => { try { const p = new URL(u, 'http://x/'); return decodeURIComponent(p.pathname).replace(/^\//, '') || 'page' } catch { return u } }
 
+// Which part of the game a file belongs to. The plugins that build a city are told apart, so that the right one is turned down.
+const PARTS = [['kimpact (physics)', /(^|\/)(kimpact|crashsmith)\/|rapier|gen3d/i], ['ruckus (people, police)', /(^|\/)ruckus\//i], ['cobblecat (map)', /(^|\/)(cobblecat|streetsmith)\/|(^|\/)(city|mood)\.js$/i], ['ferret (sectors)', /(^|\/)ferret\/(web\/)?[a-z]+\.js$/i], ['three.js (drawing)', /(^|\/)three([./]|$)|(^|\/)three\.\w+(\.min)?\.js/i]]
+const partOf = file => PARTS.find(([, r]) => r.test(file))?.[0]
+
 export async function functions(nodes, weights, textOf) {
   const byId = new Map(nodes.map(n => [n.id, n])), up = new Map(), maps = new Map()
   for (const n of nodes) for (const c of n.children ?? []) up.set(typeof c === 'object' ? c.id : c, n.id)
@@ -37,13 +41,17 @@ export async function functions(nodes, weights, textOf) {
     const at = maps.get(f.url)?.(f.lineNumber, f.columnNumber)
     return at ? { file: at.file.replace(/^(\.\.\/)+/, '').replace(/^webpack:\/\/\/?/, '').replace(here, ''), line: at.line } : { file: short(f.url), line: f.lineNumber + 1 }
   }
-  const out = new Map(); let garbage = 0
+  const out = new Map(), parts = new Map(), files = new Map(); let garbage = 0
+  for (const n of nodes) { const f = n.callFrame, k = `${f.url}:${f.lineNumber}:${f.columnNumber}`; if (!ours(n) && !files.has(k)) files.set(k, f.url.startsWith('wasm:') ? '' : (await place(f)).file) }
   for (const [id, w] of weights) {
     let n = byId.get(id); if (!n) continue
     if (n.callFrame.functionName === '(garbage collector)') { garbage += w; continue }
     // Browser functions and ferret's own wrappers count for the game function that called them.
     while (n && ours(n)) n = byId.get(up.get(n.id))
     if (!n) continue
+    // A sample counts for the plugin nearest to it, for three.js only when no plugin called it.
+    let part = null; for (let m = n; m; m = byId.get(up.get(m.id))) { if (ours(m)) continue; const f = m.callFrame, p = partOf(files.get(`${f.url}:${f.lineNumber}:${f.columnNumber}`)); if (p && (!part || part.startsWith('three'))) part = p; if (part && !part.startsWith('three')) break }
+    part ??= 'the game itself'; parts.set(part, (parts.get(part) ?? 0) + w)
     const seen = new Set(); let self = true
     for (let m = n; m; m = byId.get(up.get(m.id))) {
       if (ours(m)) continue
@@ -53,7 +61,7 @@ export async function functions(nodes, weights, textOf) {
   }
   const list = [...out.values()].sort((a, b) => b.self - a.self), keep = new Set([...list.slice(0, 30), ...[...list].sort((a, b) => b.total - a.total).slice(0, 30)]), done = []
   for (const r of keep) { const p = await place(r.f); done.push({ name: r.name, self: r.self, total: r.total, at: `${p.file}:${p.line}`, library: LIBRARY.test(p.file) }) }
-  return { list: done, garbage }
+  return { list: done, garbage, parts: [...parts].map(([name, time]) => ({ name, time })).sort((a, b) => b.time - a.time) }
 }
 export const cpuWeights = p => { const w = new Map(); p.samples.forEach((id, i) => w.set(id, (w.get(id) ?? 0) + (p.timeDeltas[i + 1] ?? 0) / 1000)); return w }
 export function heapNodes(head) { const nodes = [], w = new Map(); const walk = n => { nodes.push(n); if (n.selfSize) w.set(n.id, n.selfSize); n.children.forEach(walk) }; walk(head); return { nodes, weights: w } }

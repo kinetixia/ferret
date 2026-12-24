@@ -1,5 +1,5 @@
 {
   "name": "ferret",
   "owner": { "name": "Kinetixia", "email": "kinetixia@proton.me" },
-  "plugins": [{ "name": "ferret", "version": "0.1.0", "source": "./", "category": "development", "description": "Game optimisation: tries cures while the game runs and proves that a fix helped and kept the picture." }]
+  "plugins": [{ "name": "ferret", "version": "0.2.0", "source": "./", "category": "development", "description": "Game optimisation: tries cures while the game runs and proves that a fix helped and kept the picture. Big and endless maps in sectors for three.js." }]
 }

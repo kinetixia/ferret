@@ -1,6 +1,10 @@
 # Sources and licences
 
-`dist/ferret.mjs` contains the simplifier of [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT, © Arseny Kapoulkine. It is used to find out how many triangles a model really needs.
+`dist/ferret.mjs` contains the simplifier of [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT, © Arseny Kapoulkine. It is used to find out how many triangles a model really needs, and with its encoder and decoder to write maps in sectors.
+
+It also contains [glTF Transform](https://github.com/donmccurdy/gltf-transform), MIT, © Don McCurdy, with [property-graph](https://github.com/donmccurdy/property-graph) and [ktx-parse](https://github.com/donmccurdy/KTX-Parse), MIT, © Don McCurdy. They read and write models.
+
+The modules in `web/` are ferret's own code and use the three.js of your game.
 
 Everything else is ferret's own code. three.js announces its scenes to developer tools by itself, ferret listens to that and contains no part of three.js. Chrome, Godot and other names belong to their owners, who have nothing to do with this project.
 

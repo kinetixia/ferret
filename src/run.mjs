@@ -100,7 +100,7 @@ export async function open(browser, { url, mode = 'step', epoch, view = {}, rout
     return out
   }
   run.playLive = async () => { const t = Date.now(); for (const s of route.steps) { const wait = s.at * 1000 - (Date.now() - t); if (wait > 0) await sleep(wait); await act(tab, s) } await sleep(Math.max(0, route.seconds * 1000 - (Date.now() - t))) }
-  run.picture = async () => { await tab.run('__ferret.settle()'); return (await tab.send('Page.captureScreenshot', { format: 'png' })).data }
+  run.picture = async () => { await tab.run('__ferret.settle()'); const shot = tab.send('Page.captureScreenshot', { format: 'png' }).then(r => r.data); shot.catch(() => {}); return Promise.race([shot, sleep(20000).then(() => { throw new Error('The browser gave no picture') })]) }
   run.facts = () => tab.run('__ferret.facts()')
   run.heap = async () => { await tab.send('HeapProfiler.collectGarbage'); return (await tab.send('Runtime.getHeapUsage')).usedSize }
   run.close = () => tab.close()
